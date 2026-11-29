@@ -1,19 +1,21 @@
 import numpy as np
 
 def im2col(x, FH, FW, stride=1, pad=0):
-    n, channels, height, width = x.shape
-    out_h = (height + 2 * pad - FH) // stride + 1
-    out_w = (width + 2 * pad - FW) // stride + 1
-    padded = np.pad(x, ((0, 0), (0, 0), (pad, pad), (pad, pad)))
-    windows = np.empty((n, out_h, out_w, channels, FH, FW), dtype=x.dtype)
+    N, C, H, W = x.shape
+    out_h = (H + 2 * pad - FH) // stride + 1
+    out_w = (W + 2 * pad - FW) // stride + 1
+    
+    img = np.pad(x, [(0, 0), (0, 0), (pad, pad), (pad, pad)], 'constant')
+    col = np.zeros((N, C, FH, FW, out_h, out_w))
 
-    for row in range(FH):
+    for y in range(FH):
+        y_max = y + stride*out_h
         for col in range(FW):
-            pixels = padded[:, :, row:row + out_h * stride:stride,
-                            col:col + out_w * stride:stride]
-            windows[..., row, col] = pixels.transpose(0, 2, 3, 1)
+            x_max = x + stride*out_w
+            col[:, :, y, x, :, :] = img[:, :, y:y_max:stride, x:x_max:stride]
 
-    return windows.reshape(n * out_h * out_w, channels * FH * FW)
+    col = col.transpose(0, 4, 5, 1, 2, 3).reshape(N*out_h*out_w, -1)
+    return col
 
 
 
