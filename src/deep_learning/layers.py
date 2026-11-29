@@ -33,7 +33,7 @@ class Convolution:
         self.x = x
         self.col = im2col(x, FH, FW, self.stride, self.pad)
         self.col_W = self.W.reshape(FN, -1).T
-        out = np.dot(col, col_W) + self.b
+        out = np.dot(self.col, self.col_W) + self.b
         return out.reshape(N, out_h, out_w, -1).transpose(0, 3, 1, 2)
 
 
