@@ -27,8 +27,8 @@ class Convolution:
     def forward(self, x):
         FN, C, FH, FW = self.W.shape
         N, C, H, W = x.shape
-        out_h = int(1 + (H + 2*self.pad - FH)// self.stride)
-        out_w = int(1 + (W + 2*self.pad - FW)// self.stride )
+        out_h = int(1 + (H + 2*self.pad - FH) / self.stride)
+        out_w = int(1 + (W + 2*self.pad - FW) / self.stride)
      
         self.x = x
         self.col = im2col(x, FH, FW, self.stride, self.pad)
