@@ -2,8 +2,8 @@ import numpy as np
 
 def im2col(x, FH, FW, stride=1, pad=0):
     N, C, H, W = x.shape
-    out_h = (H + 2 * pad - FH) // stride + 1
-    out_w = (W + 2 * pad - FW) // stride + 1
+    out_h = int(1+(H + 2 * pad - FH) // stride)
+    out_w = int(1+(W + 2 * pad - FW) // stride)
     
     img = np.pad(x, [(0, 0), (0, 0), (pad, pad), (pad, pad)], 'constant')
     col = np.zeros((N, C, FH, FW, out_h, out_w))
