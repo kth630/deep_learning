@@ -14,7 +14,7 @@ def im2col(x, FH, FW, stride=1, pad=0):
             x_max = fx + stride*out_w
             col[:, :, y, fx, :, :] = img[:, :, y:y_max:stride, fx:x_max:stride]
 
-    col = col.transpose(0, 4, 5, 1, 2, 3).reshape(N*out_h*out_w, -1)
+    col = col.transpose(0, 4, 5, 1, 2, 3).reshape(N*out_h*out_w, 9)
     return col
 
 
