@@ -12,3 +12,6 @@ wheels/
 
 # private files
 book1
+viz
+/src/deep_learning/data/
+/data/

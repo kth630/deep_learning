@@ -1,10 +1,41 @@
 import numpy as np
 
 def im2col(x, FH, FW, stride=1, pad=0):
+    """
+    CNN 합성곱 연산을 위해 입력 데이터의 윈도우를 2차원 행렬로 변환한다.
+
+    Parameters
+    ----------
+    x : np.ndarray
+        입력 데이터. Shape: (N, C, H, W)
+    FH : int
+        필터 높이.
+    FW : int
+        필터 너비.
+    stride : int, optional
+        윈도우 이동 간격. 기본값 1.
+    pad : int, optional
+        입력 데이터의 상하좌우 제로 패딩 크기. 기본값 0.
+
+    Returns
+    -------
+    col : np.ndarray
+        각 윈도우를 행 단위로 펼친 2차원 배열.
+        Shape: (N * OH * OW, C * FH * FW)
+        OH = (H + 2 * pad - FH) // stride + 1
+        OW = (W + 2 * pad - FW) // stride + 1
+    """
+    
     n, channels, height, width = x.shape
+
+    # 출력 특징맵의 크기 계산
     out_h = (height + 2 * pad - FH) // stride + 1
     out_w = (width + 2 * pad - FW) // stride + 1
+
+    # padding 적용
     padded = np.pad(x, ((0, 0), (0, 0), (pad, pad), (pad, pad)))
+
+    # 윈도우를 저장할 빈 배열 생성
     windows = np.empty((n, out_h, out_w, channels, FH, FW), dtype=x.dtype)
 
     for row in range(FH):
@@ -31,9 +62,9 @@ class Convolution:
         out_w = int(1 + (W + 2*self.pad - FW)// self.stride )
      
         self.x = x
-        self.col = im2col(x, FH, FW, self.stride, self.pad)
-        self.col_W = self.W.reshape(FN, -1).T
-        out = np.dot(col, col_W) + self.b
+        col = im2col(x, FH, FW, self.stride, self.pad)
+        col_W = self.W.reshape(FN, -1).T # 필터 하나가 하나의 열에 해당 하도록 변환
+        out = np.dot(col, col_W) + self.b # 합성곱 계산
         return out.reshape(N, out_h, out_w, -1).transpose(0, 3, 1, 2)
 
 
@@ -84,3 +115,9 @@ def softmax(x):
     exp_x = np.exp(x)
     y = exp_x / np.sum(exp_x, axis=1, keepdims=True)
     return y
+
+
+if __name__ == "__main__":
+    x = np.random.rand(1,1,8,8)
+    array = im2col(x,2,2)
+    print(array.shape)
