@@ -8,11 +8,11 @@ def im2col(x, FH, FW, stride=1, pad=0):
     img = np.pad(x, [(0, 0), (0, 0), (pad, pad), (pad, pad)], 'constant')
     col = np.zeros((N, C, FH, FW, out_h, out_w))
 
-    for y in range(FH):
-        y_max = y + stride*out_h
+    for fy in range(FH):
+        y_max = fy + stride*out_h
         for fx in range(FW):
             x_max = fx + stride*out_w
-            col[:, :, y, fx, :, :] = img[:, :, y:y_max:stride, fx:x_max:stride]
+            col[:, :, fy, fx, :, :] = img[:, :, fy:y_max:stride, fx:x_max:stride]
 
     col = col.transpose(0, 4, 5, 1, 2, 3).reshape(N*out_h*out_w, C*FH*FW)
     return col
