@@ -26,25 +26,26 @@ def im2col(x, FH, FW, stride=1, pad=0):
         OW = (W + 2 * pad - FW) // stride + 1
     """
     
-    n, channels, height, width = x.shape
+    N, C, H, W = x.shape
 
     # 출력 특징맵의 크기 계산
-    out_h = (height + 2 * pad - FH) // stride + 1
-    out_w = (width + 2 * pad - FW) // stride + 1
+    out_h = int(1+(H + 2 * pad - FH) // stride)
+    out_w = int(1+(W + 2 * pad - FW) // stride)
 
     # padding 적용
-    padded = np.pad(x, ((0, 0), (0, 0), (pad, pad), (pad, pad)))
+    img = np.pad(x, [(0, 0), (0, 0), (pad, pad), (pad, pad)], 'constant')
 
     # 윈도우를 저장할 빈 배열 생성
-    windows = np.empty((n, out_h, out_w, channels, FH, FW), dtype=x.dtype)
+    col = np.zeros((N, C, FH, FW, out_h, out_w))
 
-    for row in range(FH):
-        for col in range(FW):
-            pixels = padded[:, :, row:row + out_h * stride:stride,
-                            col:col + out_w * stride:stride]
-            windows[..., row, col] = pixels.transpose(0, 2, 3, 1)
+    for y in range(FH):
+        y_max = y + stride*out_h
+        for fx in range(FW):
+            x_max = fx + stride*out_w
+            col[:, :, y, fx, :, :] = img[:, :, y:y_max:stride, fx:x_max:stride]
 
-    return windows.reshape(n * out_h * out_w, channels * FH * FW)
+    col = col.transpose(0, 4, 5, 1, 2, 3).reshape(N*out_h*out_w, C*FH*FW)
+    return col
 
 
 
@@ -58,13 +59,13 @@ class Convolution:
     def forward(self, x):
         FN, C, FH, FW = self.W.shape
         N, C, H, W = x.shape
-        out_h = int(1 + (H + 2*self.pad - FH)// self.stride)
-        out_w = int(1 + (W + 2*self.pad - FW)// self.stride )
+        out_h = int(1 + (H + 2*self.pad - FH) / self.stride)
+        out_w = int(1 + (W + 2*self.pad - FW) / self.stride)
      
         self.x = x
-        col = im2col(x, FH, FW, self.stride, self.pad)
-        col_W = self.W.reshape(FN, -1).T # 필터 하나가 하나의 열에 해당 하도록 변환
-        out = np.dot(col, col_W) + self.b # 합성곱 계산
+        self.col = im2col(x, FH, FW, self.stride, self.pad)
+        self.col_W = self.W.reshape(FN, -1).T # 필터 하나가 하나의 열에 해당 하도록 변환
+        out = np.dot(self.col, self.col_W) + self.b # 합성곱 계산
         return out.reshape(N, out_h, out_w, -1).transpose(0, 3, 1, 2)
 
 
@@ -88,9 +89,15 @@ class Pooling:
 
     def forward(self, x):
         N, C, H, W = x.shape
-        out_h = int(1 + (H - self.pool_h) / self.stride)
-        out_w = int(1 + (W - self.pool_w) / self.stride)
-        
+        out_h = (H + 2 * self.pad - self.pool_h) // self.stride + 1
+        out_w = (W + 2 * self.pad - self.pool_w) // self.stride + 1
+
+        if self.pad:
+            # 패딩이 음수 입력보다 큰 최댓값으로 선택되지 않도록 한다.
+            x = np.pad(x.astype(float, copy=False),
+                       ((0, 0), (0, 0), (self.pad, self.pad), (self.pad, self.pad)),
+                       mode='constant', constant_values=-np.inf)
+
         col = im2col(x, self.pool_h, self.pool_w, self.stride, 0)
         col = col.reshape(-1, self.pool_h * self.pool_w)
 
@@ -115,9 +122,3 @@ def softmax(x):
     exp_x = np.exp(x)
     y = exp_x / np.sum(exp_x, axis=1, keepdims=True)
     return y
-
-
-if __name__ == "__main__":
-    x = np.random.rand(1,1,8,8)
-    array = im2col(x,2,2)
-    print(array.shape)
