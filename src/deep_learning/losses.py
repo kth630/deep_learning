@@ -1,6 +1,11 @@
 import numpy as np
 
-from .layers import softmax
+
+def softmax(x):
+    x = x - np.max(x, axis=1, keepdims=True)
+    exp_x = np.exp(x)
+    y = exp_x / np.sum(exp_x, axis=1, keepdims=True)
+    return y
 
 
 def cross_entropy_loss(x, t):
