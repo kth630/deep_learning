@@ -78,4 +78,23 @@ class SimpleConvNet:
             acc += np.sum(y == tt)
 
         return acc / x.shape[0]
+    
+    def gradient(self, x, t):
+        """한 배치의 손실을 계산하고 각 파라미터의 기울기를 반환한다."""
+        self.loss(x, t)
+
+        # SoftmaxWithLoss에서 역전파 시작
+        dout = self.last_layer.backward(1)
+
+        # 순전파 때 지나간 층들을 거꾸로 통과
+        for layer in reversed(list(self.layers.values())):
+            dout = layer.backward(dout)
+
+        return {
+            'W1': self.layers['Conv1'].dW,
+            'b1': self.layers['Conv1'].db,
+            'W2': self.layers['Affine1'].dW,
+            'b2': self.layers['Affine1'].db,
+            'W3': self.layers['Affine2'].dW,
+            'b3': self.layers['Affine2'].db,
 
