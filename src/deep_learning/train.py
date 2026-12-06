@@ -22,7 +22,7 @@ def main():
     """4. 데이터 분할 80|10|10"""
     train, valid, test = split_dataset(x,y)
 
-    x_train t_train = train
+    x_train, t_train = train
     x_valid, t_valid = valid
     x_test, t_test = test
 
@@ -63,7 +63,7 @@ def main():
     val_acc = model.accuracy(x_valid, t_valid, batch_size)
     accuracy_list.append(val_acc)
     print(f"Epoch {epoch+1}/{epochs} | "
-          f"Loss: {avg_loss}:.5f} | "
+          f"Loss: {avg_loss:.5f}} | "
           f"Validation Acuracy: {val_acc:.2%}")
 
     """8. 최종 테스트 정확도 저장"""
@@ -77,7 +77,7 @@ def main():
              test_accuracy = test_acc,
              labels = labels)
 
-if __name__ = "__main__":
+if __name__ == "__main__":
     main()
 
 
