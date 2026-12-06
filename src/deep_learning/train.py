@@ -1,41 +1,83 @@
 import numpy as np
 
-from deep_learning.data import load_dataset
+from deep_learning.data import load_dataset, split_dataset, iterate_minibatches
 from deep_learning.model import SimpleConvNet
+from deep_learning.optimizers import SGD
 
 
 def main():
-    x, y = load_dataset()
-    x, y = x[:5], y[:5]
-
+    """1. 학습 설정"""
     np.random.seed(42)
-    model = SimpleConvNet()
-    scores = model.predict(x)
-    loss = model.last_layer.forward(scores, y)
-    predictions = scores.argmax(axis=1)
+    epochs = 10
+    batch_size = 32
+    learning_rate = 0.01
 
-    print(f"입력 {x.shape} → 클래스 점수 {scores.shape}")
-    for i, (label, prediction) in enumerate(zip(y, predictions), start=1):
-        print(f"사진 {i} | 정답 {label} | 예측 {prediction}")
-    print(f"평균 손실 {loss:.4f}")
+    """2. 데이터 불러오긔"""
+    x, y = load_dataset()
 
+    """3. 정답 레이블 0~17로 변환"""
+    labels, y = np.unique(y, return_inverse=True)
+    assert len(labels) == 18
 
-if __name__ == "__main__":
+    """4. 데이터 분할 80|10|10"""
+    train, valid, test = split_dataset(x,y)
+
+    x_train t_train = train
+    x_valid, t_valid = valid
+    x_test, t_test = test
+
+    
+    """5. 모델 및 optimizer 생성"""
+    model = SimpleConvNet(output_size = 18)
+    optimizer = SGD(lr=learning_rate)
+
+    """6. 학습결과 기록"""
+    loss_list = []
+    accuracy_list = []
+
+    """7. 반복 학습 10회"""
+    for epoch in range(epochs):
+        total_loss = 0
+
+        for x_batch, t_batch in iterate_minibatches(
+            x_train, t_train,
+            batch_size = batch_size,
+            shuffle = True,
+            seed = 42 + epoch
+            ):
+            """순전파, 역전파"""
+            grads = model.gradient(x_batch, t_batch)
+            """평균 로스"""
+            loss = model.last_layer.loss
+            """SGD"""
+            optimizer.update(model.params, grads)
+            """총 로스"""
+            total_loss += loss*len(t_batch)
+
+    
+    """에포크 당 평균 로스 계산"""
+    avg_loss = total_loss/len(x_train)
+    loss_list.append(avg_loss)
+
+    """검증 정확도 계산"""
+    val_acc = model.accuracy(x_valid, t_valid, batch_size)
+    accuracy_list.append(val_acc)
+    print(f"Epoch {epoch+1}/{epochs} | "
+          f"Loss: {avg_loss}:.5f} | "
+          f"Validation Acuracy: {val_acc:.2%}")
+
+    """8. 최종 테스트 정확도 저장"""
+    test_acc = model.accuracy(x_test, t_test, batch_size)
+    print(f"Test Accuracy: {test_acc:.2%}")
+
+    """9. 학습 결과 저장"""
+    np.savez("training_result.npz",
+             loss = loss_list,
+             accuracy = accuracy_list,
+             test_accuracy = test_acc,
+             labels = labels)
+
+if __name__ = "__main__":
     main()
 
 
-from .optimizers import SGD  # optimizer.py는 팀에서 만든 실제 파일명에 맞춰줘
-
-# 학습 시작 전에 한 번만 생성
-model = SimpleConvNet(output_size=17)  # 실제 클래스가 17개일 때
-optimizer = SGD(lr=0.01)
-
-# 학습 데이터에서 첫 배치 32장 꺼내기
-x_batch, t_batch = x_train[:32], t_train[:32]
-
-# 한 배치 학습
-before = model.params["W1"].copy()
-grads = model.gradient(x_batch, t_batch)
-optimizer.update(model.params, grads)
-
-print("합성곱 가중치가 바뀌었나?", (before != model.params["W1"]).any())
