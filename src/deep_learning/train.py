@@ -55,16 +55,16 @@ def main():
             total_loss += loss*len(t_batch)
 
     
-    """에포크 당 평균 로스 계산"""
-    avg_loss = total_loss/len(x_train)
-    loss_list.append(avg_loss)
+        """에포크 당 평균 로스 계산"""
+        avg_loss = total_loss/len(x_train)
+        loss_list.append(avg_loss)
 
-    """검증 정확도 계산"""
-    val_acc = model.accuracy(x_valid, t_valid, batch_size)
-    accuracy_list.append(val_acc)
-    print(f"Epoch {epoch+1}/{epochs} | "
-          f"Loss: {avg_loss:.5f}} | "
-          f"Validation Acuracy: {val_acc:.2%}")
+        """검증 정확도 계산"""
+        val_acc = model.accuracy(x_valid, t_valid, batch_size)
+        accuracy_list.append(val_acc)
+        print(f"Epoch {epoch+1}/{epochs} | "
+              f"Loss: {avg_loss:.5f} | "
+              f"Validation Acuracy: {val_acc:.2%}")
 
     """8. 최종 테스트 정확도 저장"""
     test_acc = model.accuracy(x_test, t_test, batch_size)
