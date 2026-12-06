@@ -24,7 +24,7 @@ if __name__ == "__main__":
     main()
 
 
-from optimizer import SGD  # optimizer.py는 팀에서 만든 실제 파일명에 맞춰줘
+from .optimizers import SGD  # optimizer.py는 팀에서 만든 실제 파일명에 맞춰줘
 
 # 학습 시작 전에 한 번만 생성
 model = SimpleConvNet(output_size=17)  # 실제 클래스가 17개일 때

@@ -34,3 +34,10 @@ class SoftmaxWithLoss:
 
         self.loss = cross_entropy_loss(x, t)
         return self.loss
+
+    def backward(self, dout=1):
+        """클래스 점수에 대한 평균 교차 엔트로피의 기울기를 반환한다."""
+        batch_size = self.y.shape[0]
+        dx = self.y.copy()
+        dx[np.arange(batch_size), self.t] -= 1
+        return dx * (dout / batch_size)

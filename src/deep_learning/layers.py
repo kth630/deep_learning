@@ -29,14 +29,14 @@ def im2col(x, FH, FW, stride=1, pad=0):
     N, C, H, W = x.shape
 
     # 출력 특징맵의 크기 계산
-    out_h = int(1+(H + 2 * pad - FH) // stride)
-    out_w = int(1+(W + 2 * pad - FW) // stride)
+    out_h = 1+(H + 2 * pad - FH) // stride
+    out_w = 1+(W + 2 * pad - FW) // stride
 
     # padding 적용
     img = np.pad(x, [(0, 0), (0, 0), (pad, pad), (pad, pad)], 'constant')
 
     # 윈도우를 저장할 배열 생성
-    col = np.zeros((N , C, FH, FW, out_h, out_w))
+    col = np.zeros((N , C, FH, FW, out_h, out_w)) # 윈도우의 위치별로 저장되어 있음
 
     for y in range(FH):
         y_max = y + stride*out_h
@@ -44,7 +44,7 @@ def im2col(x, FH, FW, stride=1, pad=0):
             x_max = fx + stride*out_w
             col[:, :, y, fx, :, :] = img[:, :, y:y_max:stride, fx:x_max:stride]
 
-    col = col.transpose(0, 4, 5, 1, 2, 3).reshape(N*out_h*out_w, C*FH*FW)
+    col = col.transpose(0, 4, 5, 1, 2, 3).reshape(N*out_h*out_w, C*FH*FW) # transpose를 통해 윈도우 별로 배열에 저장되게 하고 reshape을 통해 윈도우별로 행으로 저장 
     return col
 
 
@@ -55,10 +55,10 @@ def col2im(col, x_shape, FH, FW, stride=1, pad=0):
     out_w = (W + 2 * pad - FW) // stride + 1
 
     # im2col의 행 순서를 창 위치와 필터 위치로 되돌린다.
-    col = col.reshape(N, out_h, out_w, C, FH, FW).transpose(0, 3, 4, 5, 1, 2)
+    col = col.reshape(N, out_h, out_w, C, FH, FW).transpose(0, 3, 4, 5, 1, 2) #  reshape을 통해 배열로 복원, transpose를 통해 각 배열에 필터 위치 별로 저장
     img = np.zeros((N, C, H + 2 * pad, W + 2 * pad), dtype=col.dtype)
 
-    # 여러 창이 같은 입력 위치를 사용했다면 기울기를 모두 더한다.
+   
     for y in range(FH):
         y_max = y + stride * out_h
         for fx in range(FW):
@@ -86,8 +86,8 @@ class Convolution:
     def forward(self, x):
         FN, C, FH, FW = self.W.shape
         N, C, H, W = x.shape
-        out_h = int(1 + (H + 2*self.pad - FH) / self.stride)
-        out_w = int(1 + (W + 2*self.pad - FW) / self.stride)
+        out_h = 1 + (H + 2*self.pad - FH) // self.stride
+        out_w = 1 + (W + 2*self.pad - FW) // self.stride
      
         self.x = x
         self.col = im2col(x, FH, FW, self.stride, self.pad)
@@ -121,7 +121,7 @@ class Relu:
         return out
 
     def backward(self, dout):
-        """순전파에서 0 이하였던 위치의 기울기를 막는다."""
+        """순전파에서 0 이하였던 위치의 기울기를 0으로 만든다."""
         dx = dout.copy()
         dx[self.mask] = 0
         return dx
@@ -139,9 +139,11 @@ class Pooling:
     def forward(self, x):
         self.x_shape = x.shape
         N, C, H, W = x.shape
+        # 출력 크기 계산
         out_h = (H + 2 * self.pad - self.pool_h) // self.stride + 1
         out_w = (W + 2 * self.pad - self.pool_w) // self.stride + 1
 
+        # 패딩 처리
         if self.pad:
             # 패딩이 음수 입력보다 큰 최댓값으로 선택되지 않도록 한다.
             x = np.pad(x.astype(float, copy=False),
@@ -149,9 +151,9 @@ class Pooling:
                        mode='constant', constant_values=-np.inf)
 
         col = im2col(x, self.pool_h, self.pool_w, self.stride, 0)
-        col = col.reshape(-1, self.pool_h * self.pool_w)
+        col = col.reshape(-1, self.pool_h * self.pool_w)  # 한 행에 한 채널의 윈도우만 존재하도록 reshpae
 
-        self.arg_max = np.argmax(col, axis=1)
+        self.arg_max = np.argmax(col, axis=1)   # 행별로 최댓값의 인덱스 저장, 역전파에서 어느 위치로 기울기를 전달해야할지 알기 위해 저장
         out = np.max(col, axis=1)
 
         return out.reshape(N, out_h, out_w, C).transpose(0, 3, 1, 2)
@@ -161,10 +163,11 @@ class Pooling:
         N, C, out_h, out_w = dout.shape
         dout = dout.transpose(0, 2, 3, 1).reshape(-1)
 
-        dmax = np.zeros((dout.size, self.pool_h * self.pool_w), dtype=dout.dtype)
-        dmax[np.arange(dout.size), self.arg_max] = dout
+        dmax = np.zeros((dout.size, self.pool_h * self.pool_w), dtype=dout.dtype) # 기울기를 저장할 배열 생성
+        dmax[np.arange(dout.size), self.arg_max] = dout # 순전파에서 저장한 최댓값 인덱스에 기울기 저장
+    
 
-        dcol = dmax.reshape(N * out_h * out_w, C * self.pool_h * self.pool_w)
+        dcol = dmax.reshape(N * out_h * out_w, C * self.pool_h * self.pool_w) # im2col형태로 복원
         return col2im(dcol, self.x_shape, self.pool_h, self.pool_w,
                       self.stride, self.pad)
 
@@ -173,7 +176,7 @@ class Affine:
     def __init__(self, W, b):
         self.W = W
         self.b = b
-        self.original_x_shape = None
+        self.original_x_shape = None  # 역전파에서 입력의 원래 형태를 복원하기 위해 저장
         self.x = None
         self.dW = None
         self.db = None
@@ -181,7 +184,7 @@ class Affine:
     def forward(self, x):
         self.original_x_shape = x.shape
         N = x.shape[0]
-        self.x = x.reshape(N, -1)
+        self.x = x.reshape(N, -1)   # 특징맵이 입력되는 경우 배치축을 유지한채 Flatten을 수행, 이미 2차원 형태인 경우는 기존 형태 유지
         return np.dot(self.x, self.W) + self.b
 
     def backward(self, dout):
@@ -189,4 +192,4 @@ class Affine:
         self.dW = np.dot(self.x.T, dout)
         self.db = np.sum(dout, axis=0)
         dx = np.dot(dout, self.W.T)
-        return dx.reshape(self.original_x_shape)
+        return dx.reshape(self.original_x_shape) # flatten 이전의 입력 형태로 기울기 복원

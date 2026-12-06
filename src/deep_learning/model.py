@@ -97,4 +97,4 @@ class SimpleConvNet:
             'b2': self.layers['Affine1'].db,
             'W3': self.layers['Affine2'].dW,
             'b3': self.layers['Affine2'].db,
-
+        }
