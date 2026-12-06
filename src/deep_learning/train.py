@@ -28,7 +28,7 @@ def main():
 
     
     """5. 모델 및 optimizer 생성"""
-    model = SimpleConvNet(output_size = 18)
+    model = SimpleConvNet(output_size = 18, weight_init_std=0.1)
     optimizer = SGD(lr=learning_rate)
 
     """6. 학습결과 기록"""
