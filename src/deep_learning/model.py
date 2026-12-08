@@ -29,11 +29,11 @@ class SimpleConvNet:
             raise ValueError("합성곱 출력은 2×2 풀링을 적용할 수 있는 크기여야 합니다.")
         pool_output_size = filter_num * (conv_output_h // 2) * (conv_output_w // 2)
 
-        # 가중치 초기화 
+        # 가중치 초기화 - He
         self.params = {}
-        self.params['W1'] = weight_init_std * np.random.rand(filter_num, input_dim[0], filter_size, filter_size)       
+        self.params['W1'] = np.sqrt(2.0 / (input_dim[0] * filter_size**2)) * np.random.randn(filter_num, input_dim[0], filter_size, filter_size)
         self.params['b1'] = np.zeros(filter_num)
-        self.params['W2'] = weight_init_std * np.random.rand(pool_output_size, hidden_size)
+        self.params['W2'] = np.sqrt(2.0 / pool_output_size) * np.random.randn(pool_output_size, hidden_size)
         self.params['b2'] = np.zeros(hidden_size)
         self.params['W3'] = weight_init_std * np.random.randn(hidden_size, output_size)
         self.params['b3'] = np.zeros(output_size)
