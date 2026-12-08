@@ -12,7 +12,7 @@ def main():
     batch_size = 32
     learning_rate = 0.01
 
-    """2. 데이터 불러오긔"""
+    """2. 데이터 불러오기"""
     x, y = load_dataset()
 
     """3. 정답 레이블 0~17로 변환"""
