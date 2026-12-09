@@ -1,6 +1,11 @@
 import numpy as np
 
-from deep_learning.data import load_dataset, split_dataset, iterate_minibatches
+from deep_learning.data import (
+    iterate_minibatches,
+    load_dataset,
+    split_dataset,
+    standardize_pixels,
+)
 from deep_learning.model import SimpleConvNet
 from deep_learning.optimizers import SGD
 
@@ -25,6 +30,7 @@ def main():
     x_train, t_train = train
     x_valid, t_valid = valid
     x_test, t_test = test
+    x_train, x_valid, x_test = standardize_pixels(x_train, x_valid, x_test)
 
     
     """5. 모델 및 optimizer 생성"""

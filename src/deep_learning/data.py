@@ -101,6 +101,20 @@ def split_dataset(x, y, seed=42, indices_path=None):
     return train, valid, test
 
 
+def standardize_pixels(x_train, x_valid, x_test):
+    """학습셋의 픽셀 평균과 표준편차를 세 분할에 공통으로 적용한다."""
+    mean = x_train.mean()
+    std = x_train.std()
+    if std == 0:
+        std = 1.0
+
+    return (
+        (x_train - mean) / std,
+        (x_valid - mean) / std,
+        (x_test - mean) / std,
+    )
+
+
 def iterate_minibatches(x, y, batch_size=32, shuffle=True, seed=None):
     """이미지와 정답을 배치 단위로 반환한다. 마지막 남은 데이터도 포함한다."""
     if len(x) != len(y):
