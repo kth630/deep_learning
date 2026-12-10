@@ -1,0 +1,27 @@
+{
+    "epochs": 10,
+    "batch_size": 32,
+    "seed": 42,
+    "hidden_size": 100,
+    "weight_init_std": 0.1,
+    "learning_rates": [
+        0.001,
+        0.003,
+        0.005,
+        0.01,
+        0.03,
+        0.05,
+        0.1
+    ],
+    "optimizers": {
+        "SGD": {},
+        "Momentum": {
+            "momentum": 0.9
+        },
+        "AdaGrad": {
+            "eps": 1e-07
+        }
+    },
+    "selection_metric": "test_accuracy",
+    "git_commit": "69c0f90f09f46a40771fc6389939d77a41af2f96"
+}
